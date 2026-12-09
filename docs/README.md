@@ -1,64 +1,185 @@
 # kernel-boot — documentación
 
-## Propósito
+`docs/` es el portal de navegación del contrato de arranque de Kavrion. El repo
+define qué información pasa el loader UEFI al kernel, en qué formato y qué se
+puede comprobar antes de tocar un puntero. No implementa el arranque ni habla
+con firmware: solo describe tipos, rangos y validación pura.
 
-Este repo define el contrato de handoff entre el loader UEFI y el kernel:
-`BootInfo`, el mapa de memoria, el framebuffer GOP, el RSDP, la imagen del
-kernel, el initrd, el cmdline y los rangos de runtime/TPM. No hace I/O ni
-depende del firmware: solo tipos, validación y utilidades puras.
+La carpeta distingue tres capas: este índice (navegación), `tecnica.md` (diseño
+y garantías) y `estructura.md` (árbol y límites). El código está en `src/` y los
+tests de host viven dentro de `src/info.rs`; no hay carpeta `tests/`.
 
-## Estado actual
+## Cómo usar esta carpeta
 
-Implementado y testeado en host (3 tests):
+| Necesitas | Empieza por | Después |
+|---|---|---|
+| Entender el handoff firmware-kernel | `../README.md` | `tecnica.md` §1-§3 |
+| Saber qué valida `validate()` y qué no | `tecnica.md` §4 | [`../src/info.rs`](../src/info.rs) |
+| Cambiar `BootInfo` o un tipo asociado | `estructura.md` §"Dónde añadir código" | Productor y consumidores |
+| Ver el flujo real de arranque | `tecnica.md` §5 | `kernel/src/bin/uefi.rs` |
+| Saber qué falta o qué es deuda | `tecnica.md` §8 | Este documento, sección de límites |
 
-- `BootInfo` versionado (`BOOT_VERSION = 2`) y `BootInfo::validate()`;
-- `PhysRange`, `MemoryRegion`, `MemoryMap`, `MemoryKind`;
-- `FramebufferInfo`, `PixelFormat`, `ByteSlice`;
-- `BootError` y `usable_ram()` (requiere validación previa).
+Regla de lectura: el contrato es pequeño y estable. Si una duda es de un campo,
+un offset o una comprobación, ve a `tecnica.md`; si es de organización o de
+dónde añadir un parser, ve a `estructura.md`.
 
-El productor real es el stub UEFI, fuera de este repo. Ya rellena mapa de
-memoria, framebuffer, RSDP, imagen PE e initrd; el cmdline sigue vacío y el
-event log TPM no existe.
+## Inventario de documentos
 
-Es un contrato estable en lo básico, no una implementación completa de
-arranque: no valida geometría de framebuffer, solapamientos, RSDP ni initrd, y
-no tiene tests de contrato QEMU/OVMF.
+| Documento | Qué contiene | Cuándo usarlo | A quién sirve | Secciones clave |
+|---|---|---|---|---|
+| [`../README.md`](../README.md) | Propósito, contenido del contrato, reglas, estado y build. | Primera lectura y consulta rápida del handoff. | Implementador, reviewer, integrador. | Propósito, Contenido, Estado, Build |
+| [`tecnica.md`](tecnica.md) | Campos de `BootInfo`, tipos auxiliares, validación, flujo de arranque, versionado y limitaciones. | Para entender una garantía o preparar un cambio de contrato. | Implementador y reviewer. | §3 Estructura, §4 Validación, §5 Flujo, §6 Versionado |
+| [`estructura.md`](estructura.md) | Árbol del repo, responsabilidad de `lib.rs`/`info.rs`, mapa de módulos, dónde añadir código y tests. | Antes de crear un módulo o mover lógica de validación. | Implementador e integrador. | §2 Responsabilidad, §3 Mapa, §4 Dónde añadir, §5 Tests |
 
-## Documentos
+El repo no tiene `tests/`, `benches/`, `examples/` ni binarios. Toda la API
+pública se reexporta desde [`../src/lib.rs`](../src/lib.rs); la implementación
+está concentrada en [`../src/info.rs`](../src/info.rs).
 
-| Documento | Contenido |
-|---|---|
-| [`../README.md`](../README.md) | propósito, estado, build y reglas |
-| [`tecnica.md`](tecnica.md) | diseño, campos, validación, versionado y limitaciones |
-| [`estructura.md`](estructura.md) | árbol, responsabilidades, dónde añadir código y límites |
+## Mapa orientado a tareas
 
-## Por dónde empezar
+| Pregunta real | Documento y sección | Código | Test |
+|---|---|---|---|
+| ¿Qué campos forman el handoff completo? | `tecnica.md` §3 | [`../src/info.rs`](../src/info.rs) (`BootInfo`) | `validates_good_boot_info` |
+| ¿Qué comprueba exactamente `validate()`? | `tecnica.md` §4 | [`../src/info.rs`](../src/info.rs) (`BootInfo::validate`) | `validates_good_boot_info`, `rejects_bad_magic` |
+| ¿Cómo calculo la RAM usable? | `tecnica.md` §4 | [`../src/info.rs`](../src/info.rs) (`usable_ram`) | Sin test directo; cubierto por `range_math` y el consumidor |
+| ¿Qué pasa si la versión no coincide? | `tecnica.md` §6 | [`../src/info.rs`](../src/info.rs) (`BOOT_VERSION`) | Sin test dedicado; devuelve `UnsupportedVersion` |
+| ¿Dónde se rellena el bloque en el arranque real? | `tecnica.md` §5 | `kernel/src/bin/uefi.rs` | `boot-smoke.sh`, `matrix-smoke.sh` |
+| ¿Por qué el framebuffer y el initrd son `Option`? | `tecnica.md` §5 | [`../src/info.rs`](../src/info.rs) | Tests de host del consumidor |
+| ¿Qué formatos de píxel se declaran? | `tecnica.md` §3 | [`../src/info.rs`](../src/info.rs) (`PixelFormat`) | Sin test dedicado; el consumidor valida el dibujo |
+| ¿Cuántas regiones de memoria puede entregar el loader? | `tecnica.md` §5 | `kernel/src/bin/uefi.rs` (`MAX_REGIONS = 256`) | `boot-smoke.sh` |
+| ¿Qué hago si no hay cmdline o initrd? | `tecnica.md` §5 | [`../src/info.rs`](../src/info.rs), productor UEFI | Sin test dedicado para el caso ausente; el productor los deja opcionales |
+| ¿Cómo añado un campo o un parser de dominio? | `estructura.md` §"Dónde añadir código" | `../src/info.rs` o `../src/<dominio>.rs` | `#[cfg(test)] mod tests` |
+| ¿Qué `unsafe` existe y con qué contrato? | `tecnica.md` §2 y §4 | [`../src/info.rs`](../src/info.rs) (`ByteSlice`, `MemoryMap`, `usable_ram`) | `range_math` |
+| ¿Dónde van los tests de contrato y los smokes? | `estructura.md` §"Dónde van los tests" | `../src/info.rs`; `kernel-tests` | `cargo test`, QEMU/OVMF |
+| ¿Qué consumidores tiene este contrato? | `tecnica.md` §2 | [`../src/lib.rs`](../src/lib.rs), `kernel-core` | `cargo check` del workspace |
 
-1. Lee `../README.md` para el propósito y las reglas.
-2. Lee `tecnica.md` §3 y §4 para el layout y lo que `validate()` realmente
-   comprueba.
-3. Antes de tocar el contrato, lee `estructura.md` §"Dónde añadir código" y
-   coordina el cambio con el productor en `kernel/src/bin/uefi.rs`.
-4. Para una primera contribución segura, añade un test de host o mejora la
-   documentación de un campo; no cambies `BOOT_VERSION` sin cambiar productor y
-   consumidores.
+## Mapa de módulos y entry points
 
-## Build y tests
+| Módulo | Archivo(s) | Responsabilidad | API pública | Tests |
+|---|---|---|---|---|
+| Raíz | [`../src/lib.rs`](../src/lib.rs) | Declara `info`, aplica `no_std` fuera de tests y reexporta el contrato. | `BOOT_MAGIC`, `BOOT_VERSION`, `BootInfo`, `BootError`, `PhysRange`, `MemoryMap`, `MemoryRegion`, `MemoryKind`, `FramebufferInfo`, `PixelFormat`, `ByteSlice` | 0 |
+| `info` | [`../src/info.rs`](../src/info.rs) | Constantes, structs/enums `repr(C)`, rangos, mapa, framebuffer, bytes prestados, validación y RAM usable. | Todos los tipos anteriores; `BootInfo::{validate, usable_ram}`, `PhysRange::{new, end, contains}` | 3 |
 
-Desde la raíz del workspace:
+No hay más entry points ni módulos internos. Si un parser nuevo crece, el
+criterio está en `estructura.md` §"Un parser o descriptor nuevo".
 
-```bash
-cargo test -p kernel-boot
-cargo check -p kernel-boot
+## Superficie pública y contratos estables
+
+`BootInfo` es `repr(C)` y se compone de:
+
+```text
+magic/version
+memory_map: MemoryMap -> [MemoryRegion { start, len, kind }]
+framebuffer: Option<FramebufferInfo>
+rsdp: Option<u64>
+kernel_image: Option<PhysRange>
+initrd: Option<PhysRange>
+cmdline: ByteSlice
+efi_runtime: Option<PhysRange>
+tpm_event_log: Option<PhysRange>
 ```
 
-No hay carpeta `tests/` en este repo; los tests unitarios viven junto al código
-y los e2e de arranque en `kernel-tests`.
+Contratos que un consumidor puede asumir:
 
-## Límites
+- `BOOT_MAGIC` y `BOOT_VERSION` identifican el layout. Un cambio incompatible de
+  tamaño, orden o semántica sube la versión y obliga a actualizar productor y
+  consumidores en el mismo bloque.
+- `validate()` comprueba magic, versión, mapa no vacío, puntero de cmdline
+  cuando su longitud no es cero y, si `kernel_image` es `Some`, que `start` y
+  `len` no sean cero. No dereferencia punteros ni valida la geometría del
+  framebuffer, el RSDP, el initrd, los rangos de runtime/TPM ni solapamientos.
+- `usable_ram()` es `unsafe` porque recorre el mapa prestado; suma solo regiones
+  `Conventional` y solo debe llamarse después de `validate()` y con un mapa que
+  siga vivo.
+- `ByteSlice::as_slice`, `MemoryMap::as_slice` y `usable_ram` son las únicas
+  fronteras `unsafe`. El resto de la API es Rust seguro.
+- `PhysRange::end()` satura en vez de desbordar; `contains()` usa el intervalo
+  semiabierto `[start, end)`. `cargo test` fija ese comportamiento.
 
-- Sin dependencias ni crates externos.
-- Sin UEFI, MMIO, allocación ni acceso a hardware.
-- `unsafe` solo en los accesores de slices prestados y en `usable_ram`.
-- El loader y el kernel son consumidores externos; este repo no implementa el
-  arranque.
+Ejemplo de consumo seguro tras el handoff:
+
+```rust
+use kernel_boot::{BootError, BootInfo};
+
+fn read_handoff(boot: &BootInfo) -> Result<u64, BootError> {
+    boot.validate()?;
+    // SAFETY: validate() comprobó el magic, la versión y el puntero del mapa;
+    // el loader garantiza que el mapa sigue vivo durante el arranque.
+    Ok(unsafe { boot.usable_ram() })
+}
+```
+
+Este patrón es el que debe seguir cualquier consumidor: validar primero y no
+interpretar los campos prestados antes de hacerlo.
+
+## Tests y verificación
+
+| Tipo | Qué cubre | Comando |
+|---|---|---|
+| Host (3) | `BootInfo` válido, magic inválido y aritmética de `PhysRange`. | `cargo test -p kernel-boot --offline` |
+| Compilación bare-metal | Que el contrato compila sin `std` para el target del kernel. | `cargo check -p kernel-boot --target x86_64-unknown-none --offline` |
+| Arranque real | Productor UEFI, `validate()` en `kernel_main`, mapa, framebuffer e initrd. | `./repos/kernel-tests/qemu/boot-smoke.sh esp` |
+| Matriz | Arranque con TCG/KVM, virtio y ext4; el contrato debe seguir siendo válido. | `TIMEOUT=90 ./repos/kernel-tests/qemu/matrix-smoke.sh` |
+| Framebuffer | Geometría y formato observables por píxeles. | `cargo xtask screenshot` |
+
+Los smokes se ejecutan desde la raíz del workspace y necesitan la imagen
+generada antes con `cargo xtask image`. Este repo no lanza QEMU por sí mismo.
+
+No hay tests de contrato que comparen lo que ve el loader con lo que ve el
+kernel, ni fuzzing de longitudes, punteros o versiones. Esa cobertura pertenece
+a `kernel-tests` o a una infraestructura compartida futura.
+
+## Límites, deuda y próximos pasos
+
+- `cmdline` se entrega vacío y `efi_runtime`/`tpm_event_log` van a `None` en el
+  productor actual. El consumidor no debe asumir que existen.
+- El event log TPM sigue pendiente; también la carga y validación de una cmdline
+  real.
+- `validate()` no comprueba geometría de framebuffer, RSDP, initrd, rangos de
+  runtime/TPM ni solapamientos. El consumidor debe validar lo que use.
+- No hay accesor seguro de `memory_map()` tras `validate()`; hoy se usa el
+  accesor `unsafe` con el contrato documentado.
+- Faltan tests de contrato QEMU/OVMF que comparen loader y kernel, fuzzing del
+  bloque y tests de `size_of`/`offset_of` adicionales si el layout crece.
+- El estado del workspace es F0 completo, F1 cerrado, F2 en curso y F3 con ext4
+  read-only, overlay y particiones. El contrato de arranque sigue en versión 2;
+  F2/F3 no lo cambian, pero cualquier campo nuevo debe coordinarse con el stub
+  UEFI y con `kernel-core`.
+
+## Documentos relacionados y reglas de dependencia
+
+Dentro del workspace, por nombre:
+
+- `kernel/README.md`: composición del arranque y uso real de `BootInfo`.
+- `kernel-core/docs/README.md`: consumidor que reexporta varios tipos del
+  contrato.
+- `kernel-tests/qemu/README.md`: smokes de arranque, matriz y captura.
+- `kernel-meta/docs/16-roadmap-y-hitos.md`, `17-adrs.md` y
+  `19-estandares-desarrollo.md`: fases, ADR-0014/ADR-0015 y checklist.
+- `kernel-meta/docs/22-f2-dinamico-mmap-ldso.md`: cambios de F2 que no deben
+  alterar este contrato.
+
+Reglas de dependencia:
+
+```text
+kernel-boot -> (nada)
+kernel-core -> kernel-boot (reexporta tipos)
+kernel (stub UEFI) -> kernel-boot (productor)
+```
+
+Este crate no depende de `kernel-abi`, de `kernel-core`, de `uefi` ni de
+ningún crate externo. El productor vive fuera del repo y no se importa aquí:
+solo se comparte el contrato.
+
+## Cómo mantener este índice
+
+1. Si añades o renombras un documento, actualiza el inventario y el mapa de
+   tareas en el mismo cambio.
+2. Si añades un campo, un enum o un parser, actualiza `tecnica.md` §3, la tabla
+   de módulos y el test de layout correspondiente.
+3. Si cambias `BOOT_VERSION`, actualiza productor, consumidores, este índice y
+   `tecnica.md` §6 en el mismo bloque.
+4. Si cambia el estado de fases, actualiza la sección de límites sin anunciar
+   soporte que el productor todavía no entrega.
+5. Verifica los enlaces relativos (`../src/...`, `../README.md`, `tecnica.md`,
+   `estructura.md`). No uses rutas absolutas locales ni datos de entorno.
