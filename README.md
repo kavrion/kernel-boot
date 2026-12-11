@@ -81,7 +81,7 @@ miembro.
   añadir código.
 ## Licencia
 
-GPL-3.0-or-later. Copyright (C) 2026 xscriptor <x@xscriptor.com>. Ver `LICENSE`.
+Doble licencia: GPL-3.0-or-later o comercial Kavrion - X - Xscriptor. Copyright (C) 2026 Kavrion - X - Xscriptor <x@xscriptor.com>. Ver `LICENSE`, `LICENSE-GPL-3.0` y `COMMERCIAL.md`.
 
 ## Workspace
 
