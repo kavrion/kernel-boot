@@ -7,7 +7,7 @@ kernel-boot/
 ├── Cargo.toml            # crate no_std, sin dependencias
 ├── LICENSE
 ├── NOTICE
-├── README.md             # propósito, estado y build
+├── README.md             # índice del repo y enlaces a docs/
 ├── rust-toolchain.toml   # toolchain del workspace (1.100.0)
 ├── src/
 │   ├── lib.rs            # módulos y reexports públicos
@@ -29,7 +29,7 @@ en `src/info.rs` dentro de `#[cfg(test)] mod tests`.
 | `src/lib.rs` | Declara `mod info` y reexporta la API pública (`BOOT_MAGIC`, `BOOT_VERSION`, `BootInfo`, ...). No debe contener lógica |
 | `src/info.rs` | Constantes, structs/enums `repr(C)`, `PhysRange`, `MemoryMap`, `ByteSlice`, `FramebufferInfo`, `PixelFormat`, `BootInfo`, `BootError`, `validate()` y `usable_ram()` |
 | `rust-toolchain.toml` | Pin de toolchain compartido; no añade dependencias al crate |
-| `README.md` | Resumen para humanos: propósito, estado y comandos |
+| `README.md` | Índice del repositorio y enlaces a `docs/` |
 | `docs/README.md` | Índice de documentación y estado |
 | `docs/tecnica.md` | Contrato, validación, flujo de arranque y limitaciones |
 | `docs/estructura.md` | Este mapa: qué hay y dónde va cada cosa |

@@ -5,29 +5,36 @@ define qué información pasa el loader UEFI al kernel, en qué formato y qué s
 puede comprobar antes de tocar un puntero. No implementa el arranque ni habla
 con firmware: solo describe tipos, rangos y validación pura.
 
-La carpeta distingue tres capas: este índice (navegación), `tecnica.md` (diseño
-y garantías) y `estructura.md` (árbol y límites). El código está en `src/` y los
+La carpeta separa navegación (este índice), contrato (`contrato.md`), estado y
+pendientes (`estado.md`) y las páginas de detalle: `tecnica.md` (diseño y
+garantías) y `estructura.md` (árbol y límites). El código está en `src/` y los
 tests de host viven dentro de `src/info.rs`; no hay carpeta `tests/`.
 
 ## Cómo usar esta carpeta
 
 | Necesitas | Empieza por | Después |
 |---|---|---|
-| Entender el handoff firmware-kernel | `../README.md` | `tecnica.md` §1-§3 |
+| Entender el handoff firmware-kernel | `contrato.md` | `tecnica.md` §1-§3 |
+| Saber qué está implementado y qué falta | `estado.md` | `tecnica.md` §8 |
 | Saber qué valida `validate()` y qué no | `tecnica.md` §4 | [`../src/info.rs`](../src/info.rs) |
 | Cambiar `BootInfo` o un tipo asociado | `estructura.md` §"Dónde añadir código" | Productor y consumidores |
 | Ver el flujo real de arranque | `tecnica.md` §5 | `kernel/src/bin/uefi.rs` |
-| Saber qué falta o qué es deuda | `tecnica.md` §8 | Este documento, sección de límites |
+| Saber qué falta o qué es deuda | `estado.md` | `tecnica.md` §8 |
 
 Regla de lectura: el contrato es pequeño y estable. Si una duda es de un campo,
 un offset o una comprobación, ve a `tecnica.md`; si es de organización o de
-dónde añadir un parser, ve a `estructura.md`.
+dónde añadir un parser, ve a `estructura.md`. `contrato.md` resume la frontera
+pública y `estado.md` concentra el estado y los pendientes.
 
 ## Inventario de documentos
 
 | Documento | Qué contiene | Cuándo usarlo | A quién sirve | Secciones clave |
 |---|---|---|---|---|
-| [`../README.md`](../README.md) | Propósito, contenido del contrato, reglas, estado y build. | Primera lectura y consulta rápida del handoff. | Implementador, reviewer, integrador. | Propósito, Contenido, Estado, Build |
+| [`../README.md`](../README.md) | Índice del repositorio | Enlaces a las páginas de `docs/` | Primera lectura | Enlaces |
+| [`contrato.md`](contrato.md) | Propósito, contenido del contrato, reglas y enlaces canónicos. | Para entender qué se pasa y qué garantiza el contrato. | Implementador, reviewer, integrador. | Propósito, Contenido, Reglas |
+| [`estado.md`](estado.md) | Estado F0.2, productor actual y pendientes. | Para saber qué está implementado y qué falta. | Implementador y reviewer. | Estado, Productor actual, Roadmap |
+| [`uso.md`](uso.md) | Build, tests y dependencia del workspace. | Para compilar y ejecutar la suite de host. | Implementador e integrador. | Build y tests, Verificación, Workspace |
+| [`licencia.md`](licencia.md) | Licencia doble y referencias del repo. | Antes de redistribuir o citar el crate. | Integrador y release. | Licencia, Referencias |
 | [`tecnica.md`](tecnica.md) | Campos de `BootInfo`, tipos auxiliares, validación, flujo de arranque, versionado y limitaciones. | Para entender una garantía o preparar un cambio de contrato. | Implementador y reviewer. | §3 Estructura, §4 Validación, §5 Flujo, §6 Versionado |
 | [`estructura.md`](estructura.md) | Árbol del repo, responsabilidad de `lib.rs`/`info.rs`, mapa de módulos, dónde añadir código y tests. | Antes de crear un módulo o mover lógica de validación. | Implementador e integrador. | §2 Responsabilidad, §3 Mapa, §4 Dónde añadir, §5 Tests |
 
@@ -177,9 +184,10 @@ solo se comparte el contrato.
    tareas en el mismo cambio.
 2. Si añades un campo, un enum o un parser, actualiza `tecnica.md` §3, la tabla
    de módulos y el test de layout correspondiente.
-3. Si cambias `BOOT_VERSION`, actualiza productor, consumidores, este índice y
-   `tecnica.md` §6 en el mismo bloque.
-4. Si cambia el estado de fases, actualiza la sección de límites sin anunciar
-   soporte que el productor todavía no entrega.
-5. Verifica los enlaces relativos (`../src/...`, `../README.md`, `tecnica.md`,
-   `estructura.md`). No uses rutas absolutas locales ni datos de entorno.
+3. Si cambias `BOOT_VERSION`, actualiza productor, consumidores, este índice,
+   `contrato.md`, `estado.md` y `tecnica.md` §6 en el mismo bloque.
+4. Si cambia el estado de fases, actualiza `estado.md` y la sección de límites
+   sin anunciar soporte que el productor todavía no entrega.
+5. Verifica los enlaces relativos (`../src/...`, `../README.md`, `contrato.md`,
+   `estado.md`, `uso.md`, `licencia.md`, `tecnica.md`, `estructura.md`). No uses
+   rutas absolutas locales ni datos de entorno.
