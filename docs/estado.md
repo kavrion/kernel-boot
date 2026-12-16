@@ -16,14 +16,13 @@ F0.2 con contrato versionado (`BOOT_VERSION = 2`). Implementado en este repo:
 El productor de `BootInfo` vive fuera de este repo, en el stub UEFI
 (`kernel/src/bin/uefi.rs`). Hoy entrega mapa de memoria (hasta 256 regiones),
 framebuffer GOP, RSDP, rango de imagen PE y el initrd leído de
-`EFI\BOOT\initramfs.cpio` si existe. `cmdline` sigue vacío y
-`efi_runtime`/`tpm_event_log` van a `None`.
+`EFI\BOOT\initramfs.cpio` si existe. `cmdline` se rellena desde
+`LoadOptions` (máximo 512 bytes); `efi_runtime`/`tpm_event_log` van a `None`.
 
 ## Roadmap y pendientes
 
 Pendiente:
 
-- cargar y validar cmdline;
 - event log TPM (F1/F5);
 - validación de geometría del framebuffer y de solapamientos;
 - accesor seguro de `memory_map()` tras `validate()`;

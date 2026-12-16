@@ -75,8 +75,9 @@ No comprueba, y por tanto no debe asumirse:
 
 Estado real del productor: el mapa se copia con un máximo de 256 regiones; el
 framebuffer puede ser `None` si GOP no está disponible o es `BltOnly`; el initrd
-puede ser `None` si no existe el fichero o falla la lectura. `cmdline` se deja
-vacío y `efi_runtime`/`tpm_event_log` no se rellenan todavía.
+puede ser `None` si no existe el fichero o falla la lectura. `cmdline` se
+rellena desde `LoadOptions` (UTF-16LE o ASCII, máximo 512 bytes) y
+`efi_runtime`/`tpm_event_log` no se rellenan todavía.
 
 ## 6. Versionado
 
@@ -100,9 +101,8 @@ actualizar:
 
 ## 8. Limitaciones y próximos pasos
 
-1. Cargar y validar cmdline en el productor.
-2. Añadir el event log TPM (F1/F5).
-3. Validar geometría del framebuffer y solapamientos de rangos.
-4. Exponer `memory_map()` seguro tras `validate()`.
-5. Documentar el formato del initrd y el layout de la imagen.
-6. Añadir tests de contrato QEMU/OVMF y fuzzing del bloque.
+1. Añadir el event log TPM (F1/F5).
+2. Validar geometría del framebuffer y solapamientos de rangos.
+3. Exponer `memory_map()` seguro tras `validate()`.
+4. Documentar el formato del initrd y el layout de la imagen.
+5. Añadir tests de contrato QEMU/OVMF y fuzzing del bloque.
