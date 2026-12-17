@@ -138,10 +138,11 @@ a `kernel-tests` o a una infraestructura compartida futura.
 
 ## Límites, deuda y próximos pasos
 
-- `cmdline` se entrega vacío y `efi_runtime`/`tpm_event_log` van a `None` en el
-  productor actual. El consumidor no debe asumir que existen.
-- El event log TPM sigue pendiente; también la carga y validación de una cmdline
-  real.
+- El productor UEFI rellena `cmdline` desde `LoadOptions` (UTF-16LE de UEFI o
+  ASCII, máximo 512 bytes, copiado al heap antes de `ExitBootServices`);
+  `efi_runtime`/`tpm_event_log` siguen en `None` y el consumidor no debe
+  asumir que existen.
+- El event log TPM sigue pendiente.
 - `validate()` no comprueba geometría de framebuffer, RSDP, initrd, rangos de
   runtime/TPM ni solapamientos. El consumidor debe validar lo que use.
 - No hay accesor seguro de `memory_map()` tras `validate()`; hoy se usa el
