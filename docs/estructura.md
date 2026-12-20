@@ -14,6 +14,10 @@ kernel-boot/
 │   └── info.rs           # todo el contrato: BootInfo y tipos auxiliares
 └── docs/
     ├── README.md         # índice y estado
+    ├── contrato.md       # propósito, campos del handoff y reglas
+    ├── estado.md         # estado, productor actual y pendientes
+    ├── uso.md            # build, tests y dependencia del workspace
+    ├── licencia.md       # licencia doble y referencias
     ├── tecnica.md        # diseño, validación y flujo
     └── estructura.md     # este documento
 ```
@@ -31,6 +35,10 @@ en `src/info.rs` dentro de `#[cfg(test)] mod tests`.
 | `rust-toolchain.toml` | Pin de toolchain compartido; no añade dependencias al crate |
 | `README.md` | Índice del repositorio y enlaces a `docs/` |
 | `docs/README.md` | Índice de documentación y estado |
+| `docs/contrato.md` | Propósito, contenido del contrato y reglas del handoff |
+| `docs/estado.md` | Estado F0.2, productor actual y pendientes |
+| `docs/uso.md` | Build, tests de host y dependencia del workspace |
+| `docs/licencia.md` | Licencia doble y referencias |
 | `docs/tecnica.md` | Contrato, validación, flujo de arranque y limitaciones |
 | `docs/estructura.md` | Este mapa: qué hay y dónde va cada cosa |
 
