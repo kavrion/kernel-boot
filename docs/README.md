@@ -6,8 +6,9 @@ puede comprobar antes de tocar un puntero. No implementa el arranque ni habla
 con firmware: solo describe tipos, rangos y validación pura.
 
 La carpeta separa navegación (este índice), contrato (`contrato.md`), estado y
-pendientes (`estado.md`) y las páginas de detalle: `tecnica.md` (diseño y
-garantías) y `estructura.md` (árbol y límites). El código está en `src/` y los
+pendientes (`estado.md`), uso (`uso.md`), licencia (`licencia.md`) y las páginas
+de detalle: `tecnica.md` (diseño y garantías) y `estructura.md` (árbol y
+límites). El código está en `src/` y los
 tests de host viven dentro de `src/info.rs`; no hay carpeta `tests/`.
 
 ## Cómo usar esta carpeta
@@ -149,10 +150,15 @@ a `kernel-tests` o a una infraestructura compartida futura.
   accesor `unsafe` con el contrato documentado.
 - Faltan tests de contrato QEMU/OVMF que comparen loader y kernel, fuzzing del
   bloque y tests de `size_of`/`offset_of` adicionales si el layout crece.
-- El estado del workspace es F0 completo, F1 cerrado, F2 en curso y F3 con ext4
-  read-only, overlay y particiones. El contrato de arranque sigue en versión 2;
-  F2/F3 no lo cambian, pero cualquier campo nuevo debe coordinarse con el stub
-  UEFI y con `kernel-core`.
+- El estado del workspace es F6 con red (TCP fiable, DHCP con renovación y
+  rebinding, ICMP `SOCK_DGRAM`/`SOCK_RAW` y `ping_group_range`, netlink
+  `ROUTE`), arranque de systemd 262 hasta Multi-User e instalación integrados.
+  La identidad Kavrion, el arranque reducido a ~28 s y `xinstall` quedaron
+  cerrados el 2026-12-17, con el flujo instalado confirmado en la ISO online
+  final del 2026-12-20; la ISO live aún usa el kernel de compatibilidad Arch
+  enmascarado con `quiet`, y ISO9660/SquashFS/loop para la live Kavrion son el
+  siguiente hito. El contrato de arranque sigue en versión 2; cualquier campo
+  nuevo debe coordinarse con el stub UEFI y con `kernel-core`.
 
 ## Documentos relacionados y reglas de dependencia
 
@@ -162,10 +168,14 @@ Dentro del workspace, por nombre:
 - `kernel-core/docs/README.md`: consumidor que reexporta varios tipos del
   contrato.
 - `kernel-tests/qemu/README.md`: smokes de arranque, matriz y captura.
-- `kernel-meta/docs/16-roadmap-y-hitos.md`, `17-adrs.md` y
-  `19-estandares-desarrollo.md`: fases, ADR-0014/ADR-0015 y checklist.
-- `kernel-meta/docs/22-f2-dinamico-mmap-ldso.md`: cambios de F2 que no deben
-  alterar este contrato.
+- [`docs/estado-y-roadmap.md`](../../../docs/estado-y-roadmap.md),
+  [`docs/estructura.md`](../../../docs/estructura.md) y
+  [`docs/build-y-pruebas.md`](../../../docs/build-y-pruebas.md): estado del
+  workspace, organización y validación.
+- [`kernel/docs/tecnica/01-arranque-y-abi.md`](../../kernel/docs/tecnica/01-arranque-y-abi.md)
+  y [`kernel/docs/tecnica/08-proximos-pasos.md`](../../kernel/docs/tecnica/08-proximos-pasos.md):
+  arranque real y cambios de fases posteriores que no deben alterar este
+  contrato.
 
 Reglas de dependencia:
 
